@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>heav3lyn informações</title>
+
+<style>
+body {
+    background: black;
+    color: #00ff88;
+    font-family: monospace;
+    text-align: center;
+}
+
+.container {
+    max-width: 700px;
+    margin: auto;
+    margin-top: 40px;
+    padding: 20px;
+    background: #050505;
+    border: 1px solid #00ff88;
+    box-shadow: 0 0 20px #00ff88;
+    border-radius: 10px;
+}
+
+h1 {
+    text-shadow: 0 0 10px #00ff88;
+}
+
+input {
+    width: 80%;
+    padding: 10px;
+    background: black;
+    color: #00ff88;
+    border: 1px solid #00ff88;
+}
+
+button {
+    margin-top: 10px;
+    padding: 10px 20px;
+    background: #00ff88;
+    color: black;
+    border: none;
+    cursor: pointer;
+}
+
+button:hover {
+    background: #00cc66;
+}
+
+.result {
+    margin-top: 20px;
+    text-align: left;
+    background: black;
+    padding: 15px;
+    border: 1px solid #00ff88;
+}
+
+.footer {
+    margin-top: 30px;
+    font-size: 13px;
+}
+
+pre {
+    white-space: pre-wrap;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>heav3lyn informações</h1>
+
+    <input id="url" placeholder="https://exemplo.com">
+    <br>
+    <button onclick="buscar()">INICIAR SCAN</button>
+
+    <div class="result" id="resultado"></div>
+</div>
+
+<div class="footer">
+    ZAMBRIUS CYBERTEAM — SECRET MASTER
+</div>
+
+<script>
+function extrairDominio(url) {
+    try {
+        return new URL(url).hostname;
+    } catch {
+        return null;
+    }
+}
+
+async function buscar() {
+    let url = document.getElementById("url").value;
+    let resultado = document.getElementById("resultado");
+
+    if (!url) {
+        resultado.innerHTML = "Digite uma URL válida";
+        return;
+    }
+
+    resultado.innerHTML = "Iniciando varredura...";
+
+    let dominio = extrairDominio(url);
+    if (!dominio) {
+        resultado.innerHTML = "URL inválida";
+        return;
+    }
+
+    let relatorio = "";
+
+    try {
+        // 🔹 HTML
+        let proxy = "https://api.allorigins.win/get?url=" + encodeURIComponent(url);
+        let res = await fetch(proxy);
+        let data = await res.json();
+        let html = data.contents;
+
+        let titulo = html.match(/<title>(.*?)<\/title>/i);
+        titulo = titulo ? titulo[1] : "Não encontrado";
+
+        let desc = html.match(/<meta name="description" content="(.*?)"/i);
+        desc = desc ? desc[1] : "Não encontrada";
+
+        relatorio += "[HTML]\n";
+        relatorio += "Título: " + titulo + "\n";
+        relatorio += "Descrição: " + desc + "\n";
+        relatorio += "Tamanho: " + html.length + " bytes\n\n";
+
+    } catch {
+        relatorio += "[HTML] Falha ao obter\n\n";
+    }
+
+    try {
+        // 🔹 IP
+        let ipRes = await fetch("https://dns.google/resolve?name=" + dominio);
+        let ipData = await ipRes.json();
+
+        let ip = ipData.Answer ? ipData.Answer[0].data : "Não encontrado";
+
+        relatorio += "[REDE]\n";
+        relatorio += "IP: " + ip + "\n\n";
+
+    } catch {
+        relatorio += "[REDE] Falha\n\n";
+    }
+
+    try {
+        // 🔹 STATUS HTTP
+        let statusRes = await fetch("https://api.allorigins.win/raw?url=" + encodeURIComponent(url));
+        relatorio += "[HTTP]\n";
+        relatorio += "Status: " + statusRes.status + "\n\n";
+    } catch {
+        relatorio += "[HTTP] Não foi possível verificar\n\n";
+    }
+
+    try {
+        // 🔹 TECNOLOGIAS (API pública fake/demo)
+        let techRes = await fetch("https://api.wappalyzer.com/v2/lookup/?urls=" + dominio);
+        
+        if (techRes.ok) {
+            relatorio += "[TECNOLOGIAS]\nAPI requer chave (limitação)\n\n";
+        } else {
+            relatorio += "[TECNOLOGIAS]\nNão disponível sem API KEY\n\n";
+        }
+
+    } catch {
+        relatorio += "[TECNOLOGIAS] Falha\n\n";
+    }
+
+    // 🔹 FINAL
+    resultado.innerHTML = "<pre>" + relatorio + "</pre>";
+}
+</script>
+
+</body>
+</html>
